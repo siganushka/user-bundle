@@ -85,6 +85,23 @@ class IdentifierTypeTest extends TestCase
         static::assertSame(32, $length->max);
     }
 
+    public function testIdentifierTypeWrapsSingleConstraint(): void
+    {
+        $resolver = new OptionsResolver();
+        $resolver->setDefault('constraints', []);
+
+        (new IdentifierType())->configureOptions($resolver);
+
+        $given = new Length(min: 8);
+        $constraints = $resolver->resolve(['constraints' => $given])['constraints'];
+
+        static::assertIsArray($constraints);
+        static::assertCount(2, $constraints);
+        static::assertSame($given, $constraints[0]);
+        static::assertInstanceOf(Length::class, $constraints[1]);
+        static::assertSame(4, $constraints[1]->min);
+    }
+
     public function testPhoneNumberIdentifierTypeAppendsPhoneNumberConstraint(): void
     {
         $options = $this->configure(PhoneNumberIdentifierType::class);
