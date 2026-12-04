@@ -4,83 +4,45 @@ declare(strict_types=1);
 
 namespace Siganushka\UserBundle\Controller;
 
-use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\QueryBuilder;
 use Knp\Component\Pager\PaginatorInterface;
+use Siganushka\GenericBundle\Controller\Crud\DeleteItemTrait;
+use Siganushka\GenericBundle\Controller\Crud\GetCollectionTrait;
+use Siganushka\GenericBundle\Controller\Crud\GetItemTrait;
+use Siganushka\GenericBundle\Controller\Crud\PostCollectionTrait;
+use Siganushka\GenericBundle\Controller\Crud\PutItemTrait;
 use Siganushka\UserBundle\Dto\UserQueryDto;
 use Siganushka\UserBundle\Entity\AbstractUser;
 use Siganushka\UserBundle\Form\UserType;
 use Siganushka\UserBundle\Repository\UserRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Attribute\MapQueryString;
+use Symfony\Component\Routing\Attribute\Route;
 
+#[Route('/users')]
 class UserController extends AbstractController
 {
+    use GetCollectionTrait;
+    use PostCollectionTrait;
+    use GetItemTrait;
+    use PutItemTrait;
+    use DeleteItemTrait;
+
     public function __construct(private readonly UserRepository $repository)
     {
+        $this->configureCrud(
+            entityName: $repository->getClassName(),
+            entityForm: UserType::class,
+            queryDtoClass: UserQueryDto::class,
+        );
     }
 
-    public function getCollection(PaginatorInterface $paginator, #[MapQueryString] UserQueryDto $dto): Response
+    protected function createEntityQueryBuilder(UserQueryDto $dto): QueryBuilder
     {
-        $qb = $this->repository->createQueryBuilderFromDto('u', $dto);
-        $pagination = $paginator->paginate($qb);
-
-        return $this->json($pagination, context: [
-            'groups' => ['user.collection'],
-        ]);
+        return $this->repository->createQueryBuilderFromDto('u', $dto);
     }
 
-    public function postCollection(Request $request, EntityManagerInterface $entityManager): Response
-    {
-        $entity = $this->repository->createNew();
-
-        $form = $this->createForm(UserType::class, $entity);
-        $form->submit($request->getPayload()->all());
-
-        if (!$form->isValid()) {
-            return $this->json($form, Response::HTTP_UNPROCESSABLE_ENTITY);
-        }
-
-        $entityManager->persist($entity);
-        $entityManager->flush();
-
-        return $this->json($entity, Response::HTTP_CREATED, context: [
-            'groups' => ['user.item'],
-        ]);
-    }
-
-    public function getItem(AbstractUser $entity): Response
-    {
-        return $this->json($entity, context: [
-            'groups' => ['user.item'],
-        ]);
-    }
-
-    public function putItem(Request $request, EntityManagerInterface $entityManager, AbstractUser $entity): Response
-    {
-        $form = $this->createForm(UserType::class, $entity);
-        $form->submit($request->getPayload()->all(), !$request->isMethod('PATCH'));
-
-        if (!$form->isValid()) {
-            return $this->json($form, Response::HTTP_UNPROCESSABLE_ENTITY);
-        }
-
-        $entityManager->flush();
-
-        return $this->json($entity, context: [
-            'groups' => ['user.item'],
-        ]);
-    }
-
-    public function deleteItem(EntityManagerInterface $entityManager, AbstractUser $entity): Response
-    {
-        $entityManager->remove($entity);
-        $entityManager->flush();
-
-        return new Response(status: Response::HTTP_NO_CONTENT);
-    }
-
+    #[Route('/{id<\d+>}/logins', methods: 'GET')]
     public function getLogins(PaginatorInterface $paginator, AbstractUser $entity): Response
     {
         $pagination = $paginator->paginate($entity->getLogins());

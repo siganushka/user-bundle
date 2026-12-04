@@ -7,7 +7,10 @@ namespace Siganushka\UserBundle\Tests;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Siganushka\UserBundle\Controller\UserController;
+use Symfony\Bundle\FrameworkBundle\Routing\AttributeRouteControllerLoader;
 use Symfony\Component\Config\FileLocator;
+use Symfony\Component\Config\Loader\LoaderResolver;
+use Symfony\Component\Routing\Loader\AttributeDirectoryLoader;
 use Symfony\Component\Routing\Loader\PhpFileLoader;
 use Symfony\Component\Routing\Route;
 use Symfony\Component\Routing\RouteCollection;
@@ -18,7 +21,13 @@ class RoutesTest extends TestCase
 
     protected function setUp(): void
     {
-        $loader = new PhpFileLoader(new FileLocator(__DIR__.'/../config/'));
+        $locator = new FileLocator(__DIR__.'/../config/');
+
+        new LoaderResolver([
+            $loader = new PhpFileLoader($locator),
+            new AttributeDirectoryLoader($locator, new AttributeRouteControllerLoader()),
+        ]);
+
         $this->routes = $loader->load('routes.php');
     }
 
@@ -31,7 +40,7 @@ class RoutesTest extends TestCase
     }
 
     #[DataProvider('routesProvider')]
-    public function testRotues(string $routeName, string $path, array $methods, array $controller): void
+    public function testRotues(string $routeName, string $path, array $methods, string $controller): void
     {
         /** @var Route */
         $route = $this->routes->get($routeName);
@@ -43,11 +52,11 @@ class RoutesTest extends TestCase
 
     public static function routesProvider(): iterable
     {
-        yield ['siganushka_user_getcollection', '/users', ['GET'], [UserController::class, 'getCollection']];
-        yield ['siganushka_user_postcollection', '/users', ['POST'], [UserController::class, 'postCollection']];
-        yield ['siganushka_user_getitem', '/users/{id}', ['GET'], [UserController::class, 'getItem']];
-        yield ['siganushka_user_putitem', '/users/{id}', ['PUT', 'PATCH'], [UserController::class, 'putItem']];
-        yield ['siganushka_user_deleteitem', '/users/{id}', ['DELETE'], [UserController::class, 'deleteItem']];
-        yield ['siganushka_user_getLogins', '/users/{id}/logins', ['GET'], [UserController::class, 'getLogins']];
+        yield ['siganushka_user_user_getlogins', '/users/{id}/logins', ['GET'], UserController::class.'::getLogins'];
+        yield ['siganushka_user_user_getcollection', '/users', ['GET'], UserController::class.'::getCollection'];
+        yield ['siganushka_user_user_postcollection', '/users', ['POST'], UserController::class.'::postCollection'];
+        yield ['siganushka_user_user_getitem', '/users/{id}', ['GET'], UserController::class.'::getItem'];
+        yield ['siganushka_user_user_putitem', '/users/{id}', ['PUT', 'PATCH'], UserController::class.'::putItem'];
+        yield ['siganushka_user_user_deleteitem', '/users/{id}', ['DELETE'], UserController::class.'::deleteItem'];
     }
 }

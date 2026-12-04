@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Siganushka\UserBundle\Tests\DependencyInjection;
 
 use PHPUnit\Framework\TestCase;
+use Siganushka\UserBundle\Controller\UserController;
 use Siganushka\UserBundle\DependencyInjection\SiganushkaUserExtension;
 use Siganushka\UserBundle\Entity\AbstractUser;
 use Siganushka\UserBundle\Entity\AbstractUserLogin;
@@ -38,6 +39,12 @@ final class SiganushkaUserExtensionTest extends TestCase
 
         static::assertTrue($container->hasAlias(IdentifierTypeInterface::class));
         static::assertSame(IdentifierType::class, (string) $container->getAlias(IdentifierTypeInterface::class));
+
+        $controller = $container->getDefinition(UserController::class);
+        static::assertTrue($controller->isAutowired());
+        static::assertFalse($controller->isAutoconfigured());
+        static::assertTrue($controller->hasTag('controller.service_arguments'));
+        static::assertTrue($controller->hasTag('container.service_subscriber'));
     }
 
     public function testLoadCustomConfig(): void
