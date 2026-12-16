@@ -6,6 +6,7 @@ namespace Siganushka\UserBundle\Controller;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Knp\Component\Pager\PaginatorInterface;
+use Siganushka\GenericBundle\Dto\PageQueryDto;
 use Siganushka\UserBundle\Dto\UserQueryDto;
 use Siganushka\UserBundle\Entity\AbstractUser;
 use Siganushka\UserBundle\Form\UserType;
@@ -21,10 +22,10 @@ class UserController extends AbstractController
     {
     }
 
-    public function getCollection(PaginatorInterface $paginator, #[MapQueryString] UserQueryDto $dto): Response
+    public function getCollection(PaginatorInterface $paginator, PageQueryDto $page, #[MapQueryString] UserQueryDto $dto): Response
     {
         $qb = $this->repository->createQueryBuilderFromDto('u', $dto);
-        $pagination = $paginator->paginate($qb);
+        $pagination = $paginator->paginate($qb, $page->page, $page->size);
 
         return $this->json($pagination, context: [
             'groups' => ['user.collection'],
@@ -81,9 +82,9 @@ class UserController extends AbstractController
         return new Response(status: Response::HTTP_NO_CONTENT);
     }
 
-    public function getLogins(PaginatorInterface $paginator, AbstractUser $entity): Response
+    public function getLogins(PaginatorInterface $paginator, PageQueryDto $page, AbstractUser $entity): Response
     {
-        $pagination = $paginator->paginate($entity->getLogins());
+        $pagination = $paginator->paginate($entity->getLogins(), $page->page, $page->size);
 
         return $this->json($pagination, context: [
             'groups' => ['user_login.collection'],
