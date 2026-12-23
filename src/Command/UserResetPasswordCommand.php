@@ -5,14 +5,16 @@ declare(strict_types=1);
 namespace Siganushka\UserBundle\Command;
 
 use Doctrine\ORM\EntityManagerInterface;
-use Siganushka\UserBundle\Form\ResetPasswordType;
+use Siganushka\UserBundle\Form\Type\RepeatedPasswordType;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
+use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\FormFactoryInterface;
+use Symfony\Component\Validator\Constraints\NotBlank;
 
 #[AsCommand('siganushka:user:reset-password', 'Resetting user password.')]
 class UserResetPasswordCommand extends Command
@@ -39,10 +41,16 @@ class UserResetPasswordCommand extends Command
         $entity = $this->getUserByArgument($input);
 
         $first = $second = $input->getArgument('password');
-        $newPassword = compact('first', 'second');
 
-        $form = $this->formFactory->create(ResetPasswordType::class, $entity, ['csrf_protection' => false]);
-        $form->submit(compact('newPassword'));
+        $form = $this->formFactory
+            ->createBuilder(FormType::class, $entity, ['csrf_protection' => false])
+            ->add('password', RepeatedPasswordType::class, [
+                'constraints' => new NotBlank(),
+            ])
+            ->getForm()
+        ;
+
+        $form->submit(['password' => compact('first', 'second')]);
 
         if (!$form->isValid()) {
             $error = $form->getErrors(true, true)->current();
