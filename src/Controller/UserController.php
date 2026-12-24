@@ -25,7 +25,9 @@ class UserController extends AbstractController
     public function getCollection(PaginatorInterface $paginator, PageQueryDto $page, #[MapQueryString] UserQueryDto $dto): Response
     {
         $qb = $this->repository->createQueryBuilderFromDto('u', $dto);
-        $pagination = $paginator->paginate($qb, $page->page, $page->size);
+        $query = $this->repository->prepareQuery($qb->getQuery());
+
+        $pagination = $paginator->paginate($query, $page->page, $page->size);
 
         return $this->json($pagination, context: [
             'groups' => ['user.collection'],
