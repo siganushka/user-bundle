@@ -24,13 +24,11 @@ class UserRepository extends GenericEntityRepository
         return $this->findOneBy(compact('identifier'));
     }
 
+    /**
+     * @deprecated since 1.4, use createQueryBuilderWithQueryDto() instead.
+     */
     public function createQueryBuilderFromDto(string $alias, UserQueryDto $dto): QueryBuilder
     {
-        $criteria = self::createCriteriaFromDto($dto);
-
-        $qb = $this->createQueryBuilderWithOrderBy($alias);
-        $qb->addCriteria($criteria);
-
-        return $qb;
+        return $this->createQueryBuilderWithQueryDto($alias, $dto);
     }
 }

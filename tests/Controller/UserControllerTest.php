@@ -29,7 +29,7 @@ final class UserControllerTest extends TestCase
 
         $repository = $this->createMock(UserRepository::class);
         $repository->expects(static::once())
-            ->method('createQueryBuilderFromDto')
+            ->method('createQueryBuilderWithQueryDto')
             ->with('u', $dto)
             ->willReturn($qb)
         ;
